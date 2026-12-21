@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.afonso.teamsync.dto.LoginRequest;
 import org.afonso.teamsync.dto.LoginResponse;
+import org.afonso.teamsync.dto.EmailVerificationRequest;
 import org.afonso.teamsync.dto.RegisterRequest;
 import org.afonso.teamsync.dto.RegisterResponse;
 import org.afonso.teamsync.security.JwtService;
@@ -45,5 +46,18 @@ public class AuthController {
     public ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request) {
         RegisterResponse response = authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PostMapping("/verify-email")
+    public ResponseEntity<Void> verifyEmail(@RequestParam String token) {
+        authService.verifyEmail(token);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/resend-verification")
+    public ResponseEntity<Void> resendVerification(@Valid @RequestBody EmailVerificationRequest request) {
+        authService.resendVerificationEmail(request.getEmail());
+        // Always return the same response so this endpoint cannot be used to discover registered emails.
+        return ResponseEntity.noContent().build();
     }
 }
