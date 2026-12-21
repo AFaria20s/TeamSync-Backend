@@ -68,10 +68,6 @@ Environment variables required for deployment:
 - `SUPABASE_URL` — Supabase project URL used by server-side storage uploads
 - `SUPABASE_SERVICE_ROLE_KEY` — private Supabase service-role key (server only; never expose it to the frontend)
 - `SUPABASE_STORAGE_BUCKET` — public Storage bucket used for manager profile pictures
-- `BREVO_API_KEY` — API key from Brevo's SMTP & API settings; server-only, never expose it to the frontend
-- `BREVO_SENDER_EMAIL` — a sender address registered and verified in Brevo, e.g. `no-reply@example.com`
-- `BREVO_SENDER_NAME` — optional visible sender name (defaults to `TeamSync`)
-- `FRONTEND_URL` — public frontend origin, e.g. `https://teamsync-cycling.pages.dev`; used to build the confirmation link
 
 Manager profile pictures are uploaded through `PUT /api/manager/profile-picture` as
 `multipart/form-data` using the `file` field. The backend validates the image, uploads
@@ -87,28 +83,6 @@ export SUPABASE_URL=https://<project-ref>.supabase.co
 export SUPABASE_SERVICE_ROLE_KEY=<server-only-service-role-key>
 export SUPABASE_STORAGE_BUCKET=<public-bucket-name>
 ```
-
-### Email verification with Brevo
-
-New manager accounts must confirm their email before they can sign in. `POST /api/auth/register`
-creates an unverified account and sends a transactional email through Brevo. The confirmation URL
-points to `<FRONTEND_URL>/verify-email?token=...`; the frontend sends that token to
-`POST /api/auth/verify-email?token=...`. Tokens are random, stored only as SHA-256 hashes, expire
-after 24 hours, and are discarded after use. `POST /api/auth/resend-verification` accepts an email
-and always returns `204`, avoiding account enumeration; it is rate-limited to one email per minute.
-
-In Brevo, create an API key in **SMTP & API → API Keys**, then add and verify the sender address in
-**Senders, Domains & IPs**. For production, authenticate the sender domain by adding the DNS records
-(Brevo code, DKIM, and DMARC) shown by Brevo before using the sender. Set the four environment
-variables above in the hosting provider and restart the service. Do not commit the key or put it in
-any `VITE_` variable.
-
-The existing `spring.jpa.hibernate.ddl-auto=update` configuration adds the three verification
-columns automatically. Existing managers are marked verified by the database default so they are
-not locked out; new registrations explicitly start unverified. If schema updates are managed
-outside Hibernate, add `email_verified boolean not null default true`, `verification_token_hash
-varchar(64)`, `verification_token_expires_at timestamptz`, and `verification_email_sent_at
-timestamptz` to `manager` before deploying.
 
 ## Project Structure
 
