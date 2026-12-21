@@ -11,6 +11,7 @@ import java.util.UUID;
 @Repository
 public interface ManagerRepository extends JpaRepository<Manager, UUID> {
     Optional<Manager> findByEmail(String email);
+    Optional<Manager> findByVerificationTokenHash(String verificationTokenHash);
     List<Manager> findByTeamId(UUID teamId);
 
     boolean existsByEmail(String email);

@@ -65,6 +65,22 @@ public class Manager implements UserDetails {
     @Column(name = "profile_picture_url")
     private String profilePicUrl;
 
+    // Existing managers predate verification; the database default keeps them active during schema update.
+    // New managers explicitly persist false until they use their confirmation link.
+    @ColumnDefault("true")
+    @Column(name = "email_verified", nullable = false, columnDefinition = "boolean default true")
+    private boolean emailVerified = false;
+
+    @Size(max = 64)
+    @Column(name = "verification_token_hash", length = 64)
+    private String verificationTokenHash;
+
+    @Column(name = "verification_token_expires_at")
+    private Instant verificationTokenExpiresAt;
+
+    @Column(name = "verification_email_sent_at")
+    private Instant verificationEmailSentAt;
+
     @PrePersist
     protected void onCreate() {
         createdAt = Instant.now();
@@ -96,5 +112,5 @@ public class Manager implements UserDetails {
     public boolean isCredentialsNonExpired() { return true; }
 
     @Override
-    public boolean isEnabled() { return true; }
+    public boolean isEnabled() { return emailVerified; }
 }
