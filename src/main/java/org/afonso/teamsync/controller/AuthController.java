@@ -2,6 +2,7 @@ package org.afonso.teamsync.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.afonso.teamsync.dto.EmailRequest;
 import org.afonso.teamsync.dto.LoginRequest;
 import org.afonso.teamsync.dto.LoginResponse;
 import org.afonso.teamsync.dto.RegisterRequest;
@@ -45,5 +46,17 @@ public class AuthController {
     public ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request) {
         RegisterResponse response = authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PostMapping("/verify-email")
+    public ResponseEntity<RegisterResponse> verifyEmail(@RequestParam String token) {
+        authService.verifyEmail(token);
+        return ResponseEntity.ok(new RegisterResponse("Email verified. You can now sign in."));
+    }
+
+    @PostMapping("/resend-verification")
+    public ResponseEntity<RegisterResponse> resendVerification(@Valid @RequestBody EmailRequest request) {
+        authService.resendVerification(request.getEmail());
+        return ResponseEntity.ok(new RegisterResponse("If the account needs verification, a new link has been sent."));
     }
 }

@@ -68,6 +68,10 @@ Environment variables required for deployment:
 - `SUPABASE_URL` — Supabase project URL used by server-side storage uploads
 - `SUPABASE_SERVICE_ROLE_KEY` — private Supabase service-role key (server only; never expose it to the frontend)
 - `SUPABASE_STORAGE_BUCKET` — public Storage bucket used for manager profile pictures
+- `BREVO_API_KEY` — private Brevo API key used to send account verification emails
+- `BREVO_SENDER_EMAIL` — sender address verified in Brevo
+- `BREVO_SENDER_NAME` — optional sender display name (defaults to `TeamSync`)
+- `FRONTEND_URL` — frontend origin used in verification links (local default `http://localhost:3000`)
 
 Manager profile pictures are uploaded through `PUT /api/manager/profile-picture` as
 `multipart/form-data` using the `file` field. The backend validates the image, uploads
@@ -83,6 +87,10 @@ export SUPABASE_URL=https://<project-ref>.supabase.co
 export SUPABASE_SERVICE_ROLE_KEY=<server-only-service-role-key>
 export SUPABASE_STORAGE_BUCKET=<public-bucket-name>
 ```
+
+For local Brevo setup, put the values in the gitignored
+`src/main/resources/application-local.properties` file as described below. Keep
+the Brevo API key on the server only.
 
 ## Project Structure
 
@@ -148,9 +156,54 @@ Use the token in later requests:
 Authorization: Bearer <token>
 ```
 
-The application currently authenticates managers through `ManagerRepository`. There is no public registration endpoint yet, so an initial team and manager must exist in the database before login.
+The application authenticates managers through `ManagerRepository`. The public
+registration endpoint creates the first team and manager, then requires email
+verification before login is enabled.
 
-Account creation is planned and already under development. The intended flow is a public registration endpoint that creates the first `Team` and its first `Manager` together, then returns a JWT so the new manager can start using the platform immediately.
+Registration creates the first `Team` and its first `Manager` together, then sends
+a 24-hour email verification link. A manager can sign in only after following that
+link. If the link expires, the frontend can request another one from the login
+page.
+
+### Email Verification with Brevo
+
+1. Create a Brevo account at [brevo.com](https://www.brevo.com/).
+2. In **Settings → Senders, domains & dedicated IPs → Senders**, add and verify the
+   sender email address you want TeamSync to use. Brevo requires a verified sender.
+3. In **SMTP & API → API Keys**, create an API key. Use the API key (not the SMTP
+   key) as `BREVO_API_KEY`.
+4. In `src/main/resources/application-local.properties`, replace the prepared
+   values below. That file is gitignored, so these local credentials won't be
+   committed:
+
+   ```properties
+   brevo.api-key=paste-your-brevo-v3-api-key-here
+   brevo.sender-email=verified-sender@example.com
+   brevo.sender-name=TeamSync
+   app.frontend-url=http://localhost:3000
+   ```
+
+   For Render, set the corresponding `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`,
+   `BREVO_SENDER_NAME`, and `FRONTEND_URL` environment variables in the backend
+   service's **Environment** settings. Never put the Brevo key in the frontend
+   `.env` file.
+
+5. Registration is `POST /api/auth/register`. Verification is
+   `POST /api/auth/verify-email?token=<link-token>`. Resend is
+   `POST /api/auth/resend-verification` with `{"email":"manager@example.com"}`.
+
+#### Test the flow locally
+
+1. Put your Brevo API key and verified sender email in
+   `application-local.properties` as shown above.
+2. Start the backend with `mvn spring-boot:run` and the frontend with `npm run dev`
+   from the frontend project. The frontend `.env` should point `VITE_API_URL` to
+   `http://localhost:8080`.
+3. Open `http://localhost:3000/register`, create an account, and open the email
+   sent by Brevo.
+4. Follow the link, then sign in at `/login`. Before verification, login returns
+   an instruction to verify the email. To check resend behavior, use the resend
+   link on the login or registration confirmation screen.
 
 ## API Documentation
 
