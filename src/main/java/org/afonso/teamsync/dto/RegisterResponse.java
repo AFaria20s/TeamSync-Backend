@@ -6,5 +6,5 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public class RegisterResponse {
-    private String token;
+    private String message;
 }

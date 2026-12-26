@@ -65,6 +65,16 @@ public class Manager implements UserDetails {
     @Column(name = "profile_picture_url")
     private String profilePicUrl;
 
+    @ColumnDefault("true")
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = false;
+
+    @Column(name = "email_verification_token", length = 64)
+    private String emailVerificationToken;
+
+    @Column(name = "email_verification_expires_at")
+    private Instant emailVerificationExpiresAt;
+
     @PrePersist
     protected void onCreate() {
         createdAt = Instant.now();
@@ -96,5 +106,5 @@ public class Manager implements UserDetails {
     public boolean isCredentialsNonExpired() { return true; }
 
     @Override
-    public boolean isEnabled() { return true; }
+    public boolean isEnabled() { return emailVerified; }
 }
