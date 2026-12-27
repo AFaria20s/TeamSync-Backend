@@ -32,7 +32,6 @@ public class ManagerService {
         Manager manager = getById(id);
         if (request.getName() != null) manager.setName(request.getName());
         if (request.getBirthDay() != null) manager.setBirthDay(request.getBirthDay());
-        if (request.getEmail() != null) manager.setEmail(request.getEmail());
         if (request.getPassword() != null && !request.getPassword().isBlank()) {
             manager.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         }
