@@ -3,11 +3,13 @@ package org.afonso.exceptions;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
-import java.util.List;
+import java.time.Instant;
 
 @Getter
 @AllArgsConstructor
 public class ErrorResponse {
+    private Instant timestamp;
     private int status;
-    private List<String> errors;
+    private String message;
+    private String path;
 }
