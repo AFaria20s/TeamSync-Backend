@@ -22,8 +22,8 @@ public class StaffRoleService {
 
     public StaffRole create(StaffRoleRequest roleRequest, UUID teamId) {
         StaffRole role = new StaffRole();
-        role.setName(role.getName());
-        role.setDescription(role.getDescription());
+        role.setName(roleRequest.getName());
+        role.setDescription(roleRequest.getDescription());
 
         Team team = new Team();
         team.setId(teamId);
