@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Function;
 
 @Service
@@ -43,6 +44,11 @@ public class JwtService {
 
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
+    }
+
+    public UUID extractTeamId(String token) {
+        String teamId = extractClaim(token, claims -> claims.get("team_id", String.class));
+        return teamId == null ? null : UUID.fromString(teamId);
     }
 
     public boolean isTokenValid(String token, UserDetails userDetails) {

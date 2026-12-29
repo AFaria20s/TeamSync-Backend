@@ -33,4 +33,13 @@ class JwtServiceTest {
         assertThat(service.isTokenValid(token, User.withUsername("other@example.com").password("x").authorities("ROLE_MANAGER").build())).isFalse();
         assertThat(service.isTokenValid(token, user)).isTrue();
     }
+
+    @Test
+    void extractsTeamIdClaim() {
+        var teamId = java.util.UUID.randomUUID();
+        var token = service.generateToken(Map.of("team_id", teamId.toString()), user);
+
+        assertThat(service.extractTeamId(token)).isEqualTo(teamId);
+        assertThat(service.extractTeamId(service.generateToken(user))).isNull();
+    }
 }
