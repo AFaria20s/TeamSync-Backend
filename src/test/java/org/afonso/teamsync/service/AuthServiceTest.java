@@ -148,6 +148,57 @@ class AuthServiceTest {
         assertThat(response.getMessage()).contains("Check your email");
     }
 
+    @Test
+    void verifyEmailMarksManagerVerifiedAndClearsTokenAndExpiry() {
+        Manager manager = new Manager();
+        manager.setEmailVerificationExpiresAt(java.time.Instant.now().plusSeconds(3600));
+        manager.setEmailVerificationToken("token");
+        when(managerRepo.findByEmailVerificationToken("token")).thenReturn(java.util.Optional.of(manager));
+        when(managerRepo.save(manager)).thenReturn(manager);
+
+        authService.verifyEmail("token");
+
+        assertThat(manager.isEmailVerified()).isTrue();
+        assertThat(manager.getEmailVerificationToken()).isNull();
+        assertThat(manager.getEmailVerificationExpiresAt()).isNull();
+        verify(managerRepo).save(manager);
+    }
+
+    @Test
+    void verifyEmailRejectsUnknownAndExpiredTokens() {
+        when(managerRepo.findByEmailVerificationToken("missing")).thenReturn(java.util.Optional.empty());
+        assertThatThrownBy(() -> authService.verifyEmail("missing"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("invalid or expired");
+
+        Manager expired = new Manager();
+        expired.setEmailVerificationExpiresAt(java.time.Instant.now().minusSeconds(1));
+        when(managerRepo.findByEmailVerificationToken("expired")).thenReturn(java.util.Optional.of(expired));
+        assertThatThrownBy(() -> authService.verifyEmail("expired"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("invalid or expired");
+        verify(managerRepo, never()).save(expired);
+    }
+
+    @Test
+    void resendVerificationOnlySendsForUnverifiedManager() {
+        Manager manager = new Manager();
+        manager.setName("Ana");
+        manager.setEmail("ana@example.com");
+        manager.setEmailVerified(false);
+        when(managerRepo.findByEmail("ana@example.com")).thenReturn(java.util.Optional.of(manager));
+        when(managerRepo.save(manager)).thenReturn(manager);
+
+        authService.resendVerification("ana@example.com");
+
+        assertThat(manager.getEmailVerificationToken()).isNotBlank();
+        assertThat(manager.getEmailVerificationExpiresAt()).isAfter(java.time.Instant.now());
+        verify(emailService).sendVerificationEmail(
+                org.mockito.ArgumentMatchers.eq("ana@example.com"),
+                org.mockito.ArgumentMatchers.eq("Ana"),
+                org.mockito.ArgumentMatchers.contains("/verify-email?token="));
+    }
+
     private RegisterRequest request(String managerName, String email, String password, String teamName) {
         RegisterRequest request = new RegisterRequest();
         request.setManagerName(managerName);
