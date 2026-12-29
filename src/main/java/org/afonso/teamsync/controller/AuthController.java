@@ -7,6 +7,7 @@ import org.afonso.teamsync.dto.LoginRequest;
 import org.afonso.teamsync.dto.LoginResponse;
 import org.afonso.teamsync.dto.RegisterRequest;
 import org.afonso.teamsync.dto.RegisterResponse;
+import org.afonso.teamsync.entity.Manager;
 import org.afonso.teamsync.security.JwtService;
 import org.afonso.teamsync.service.AuthService;
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -37,7 +40,10 @@ public class AuthController {
 
         // load user and generate token
         UserDetails user = userDetailsService.loadUserByUsername(request.getEmail());
-        String token = jwtService.generateToken(user);
+        Map<String, Object> claims = user instanceof Manager manager
+                ? Map.of("team_id", manager.getTeam().getId().toString())
+                : Map.of();
+        String token = jwtService.generateToken(claims, user);
 
         return new LoginResponse(token);
     }
