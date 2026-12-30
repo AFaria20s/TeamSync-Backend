@@ -3,7 +3,8 @@ package org.afonso.teamsync.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.afonso.teamsync.dto.ResultRequest;
-import org.afonso.teamsync.entity.Result;
+import org.afonso.teamsync.dto.ResultResponse;
+import org.afonso.teamsync.entity.Competition;
 import org.afonso.teamsync.security.AuthUtils;
 import org.afonso.teamsync.service.ResultService;
 import org.springframework.http.HttpStatus;
@@ -20,23 +21,28 @@ public class ResultController {
     private final AuthUtils auth;
 
     @GetMapping
-    public List<Result> getAll() {
+    public List<ResultResponse> getAll() {
         return service.getAllFromTeam(auth.getAuthenticatedTeamId());
     }
 
+    @GetMapping("/competitions")
+    public List<Competition> getCompetitions() {
+        return service.getCompetitionsFromTeam(auth.getAuthenticatedTeamId());
+    }
+
     @GetMapping("/{id}")
-    public Result getById(@PathVariable UUID id) {
+    public ResultResponse getById(@PathVariable UUID id) {
         return service.getById(id, auth.getAuthenticatedTeamId());
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Result create(@Valid @RequestBody ResultRequest request) {
+    public ResultResponse create(@Valid @RequestBody ResultRequest request) {
         return service.create(request, auth.getAuthenticatedTeamId());
     }
 
     @PutMapping("/{id}")
-    public Result update(@PathVariable UUID id, @Valid @RequestBody ResultRequest request) {
+    public ResultResponse update(@PathVariable UUID id, @Valid @RequestBody ResultRequest request) {
         return service.update(id, request, auth.getAuthenticatedTeamId());
     }
 

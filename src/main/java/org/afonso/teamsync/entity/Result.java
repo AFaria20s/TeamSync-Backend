@@ -4,9 +4,12 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -33,8 +36,9 @@ public class Result {
     @Column(name = "\"position\"")
     private Integer position;
 
-    @Column(name = "finish_time", columnDefinition = "interval")
-    private Object finishTime;
+    @JdbcTypeCode(SqlTypes.INTERVAL_SECOND)
+    @Column(name = "finish_time")
+    private Duration finishTime;
 
     @Column(name = "points", precision = 8, scale = 2)
     private BigDecimal points;
@@ -47,5 +51,9 @@ public class Result {
     @Column(name = "created_at")
     private Instant createdAt;
 
+    @PrePersist
+    protected void onCreate() {
+        if (createdAt == null) createdAt = Instant.now();
+    }
 
 }
