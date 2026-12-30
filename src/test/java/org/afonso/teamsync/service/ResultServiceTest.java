@@ -20,6 +20,10 @@ class ResultServiceTest {
     private ResultRepository repo;
     @Mock
     private AthleteRepository athleteRepo;
+    @Mock
+    private CompetitionRepository competitionRepo;
+    @Mock
+    private TeamDisciplineRepository teamDisciplineRepo;
     @InjectMocks
     private ResultService service;
 
@@ -28,24 +32,43 @@ class ResultServiceTest {
         var tid = UUID.randomUUID();
         var rid = UUID.randomUUID();
         var aid = UUID.randomUUID();
+        var cid = UUID.randomUUID();
         var athlete = new Athlete();
+        athlete.setId(aid);
+        athlete.setName("Rider");
+        var discipline = new Discipline();
+        discipline.setId(UUID.randomUUID());
+        var competition = new Competition();
+        competition.setId(cid);
+        competition.setName("Race");
+        competition.setDiscipline(discipline);
         var result = new Result();
+        result.setId(rid);
+        result.setAthlete(athlete);
+        result.setCompetition(competition);
         when(repo.findAllByAthlete_Team_Id(tid)).thenReturn(List.of(result));
-        assertThat(service.getAllFromTeam(tid)).containsExactly(result);
+        assertThat(service.getAllFromTeam(tid)).singleElement()
+                .satisfies(response -> {
+                    assertThat(response.id()).isEqualTo(rid);
+                    assertThat(response.athleteName()).isEqualTo("Rider");
+                    assertThat(response.competitionName()).isEqualTo("Race");
+                });
         when(repo.findByIdAndAthlete_Team_Id(rid, tid)).thenReturn(Optional.of(result));
-        assertThat(service.getById(rid, tid)).isSameAs(result);
+        assertThat(service.getById(rid, tid).id()).isEqualTo(rid);
         var r = new ResultRequest();
         r.setAthleteId(aid);
-        r.setCompetitionId(UUID.randomUUID());
+        r.setCompetitionId(cid);
         r.setPosition(2);
         r.setPoints(BigDecimal.TEN);
         r.setDnf(false);
         when(athleteRepo.findByIdAndTeam_Id(aid, tid)).thenReturn(Optional.of(athlete));
+        when(competitionRepo.findById(cid)).thenReturn(Optional.of(competition));
+        when(teamDisciplineRepo.existsById(any())).thenReturn(true);
         when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
         var created = service.create(r, tid);
-        assertThat(created.getAthlete()).isSameAs(athlete);
-        assertThat(created.getPosition()).isEqualTo(2);
-        assertThat(created.getPoints()).isEqualByComparingTo("10");
+        assertThat(created.athleteId()).isEqualTo(aid);
+        assertThat(created.position()).isEqualTo(2);
+        assertThat(created.points()).isEqualByComparingTo("10");
         service.delete(rid, tid);
         verify(repo).delete(result);
     }
@@ -55,18 +78,29 @@ class ResultServiceTest {
         var tid = UUID.randomUUID();
         var rid = UUID.randomUUID();
         var aid = UUID.randomUUID();
+        var cid = UUID.randomUUID();
         var old = new Athlete();
         var next = new Athlete();
+        var discipline = new Discipline();
+        discipline.setId(UUID.randomUUID());
+        var competition = new Competition();
+        competition.setId(cid);
+        competition.setDiscipline(discipline);
         var result = new Result();
         result.setAthlete(old);
         result.setPosition(5);
         when(repo.findByIdAndAthlete_Team_Id(rid, tid)).thenReturn(Optional.of(result));
         when(athleteRepo.findByIdAndTeam_Id(aid, tid)).thenReturn(Optional.of(next));
+        when(competitionRepo.findById(cid)).thenReturn(Optional.of(competition));
+        when(teamDisciplineRepo.existsById(any())).thenReturn(true);
         when(repo.save(result)).thenReturn(result);
         var r = new ResultRequest();
         r.setPosition(1);
         r.setAthleteId(aid);
-        assertThat(service.update(rid, r, tid)).isSameAs(result);
+        r.setCompetitionId(cid);
+        var updated = service.update(rid, r, tid);
+        assertThat(updated.position()).isEqualTo(1);
+        assertThat(updated.competitionId()).isEqualTo(cid);
         assertThat(result.getAthlete()).isSameAs(next);
         assertThat(result.getPosition()).isEqualTo(1);
     }

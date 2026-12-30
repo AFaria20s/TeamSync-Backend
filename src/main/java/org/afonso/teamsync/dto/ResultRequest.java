@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.UUID;
 
 @Getter
@@ -18,7 +19,7 @@ public class ResultRequest {
     private UUID competitionId;
     @Min(value = 1, message = "Position must be at least 1")
     private Integer position;
-    private Object finishTime;
+    private Duration finishTime;
     @DecimalMin(value = "0.0", message = "Points cannot be negative")
     private BigDecimal points;
     private Boolean dnf;
