@@ -122,7 +122,25 @@ TeamSync currently works with these main resources:
 | `Address` | Reusable address information for people and sponsors. |
 | `Discipline` | Cycling discipline such as road, XCO, XCC, DHI, or time trial. |
 | `Competition` | Race or event with name, location, date, and discipline. |
-| `Result` | Athlete result in a competition, including position, finish time, points, and DNF state. |
+| `Result` | Athlete result in a competition, including description, position, finish time, points, and DNF state. |
+
+Results can be created for multiple riders in one request with `POST /api/results/batch`. Provide a `competitionId`, a non-empty `athleteResults` list containing each rider's position, finish time, points, and DNF status, and an optional shared `description`; the API creates one result record per rider atomically.
+
+```json
+{
+  "competitionId": "competition-uuid",
+  "athleteResults": [
+    {
+      "athleteId": "athlete-uuid",
+      "position": 1,
+      "finishTime": "PT2H14M32S",
+      "points": 25,
+      "dnf": false
+    }
+  ],
+  "description": "Windy conditions on the final climb."
+}
+```
 
 ## Authentication
 

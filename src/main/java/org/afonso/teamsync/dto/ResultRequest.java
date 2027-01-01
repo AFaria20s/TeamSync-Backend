@@ -3,6 +3,7 @@ package org.afonso.teamsync.dto;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -23,4 +24,6 @@ public class ResultRequest {
     @DecimalMin(value = "0.0", message = "Points cannot be negative")
     private BigDecimal points;
     private Boolean dnf;
+    @Size(max = 2000, message = "Description cannot exceed 2000 characters")
+    private String description;
 }
