@@ -14,6 +14,7 @@ public record ResultResponse(
         String finishTime,
         BigDecimal points,
         Boolean dnf,
+        String description,
         Instant createdAt
 ) {
 }

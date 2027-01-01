@@ -75,6 +75,10 @@ class ResultControllerIntegrationTest {
         mockMvc.perform(get("/api/results/{id}", id)).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/results").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/results/batch")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(batchRequestBody(competition.getId(), athlete.getId())))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/results/{id}", id).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(delete("/api/results/{id}", id)).andExpect(status().isUnauthorized());
@@ -96,6 +100,7 @@ class ResultControllerIntegrationTest {
                 .andExpect(jsonPath("$.athleteName").value("Rider One"))
                 .andExpect(jsonPath("$.competitionName").value("Local race"))
                 .andExpect(jsonPath("$.finishTime").value("PT3M12.5S"))
+                .andExpect(jsonPath("$.description").value("Race day notes"))
                 .andExpect(jsonPath("$.createdAt").isNotEmpty())
                 .andExpect(jsonPath("$.passwordHash").doesNotExist())
                 .andReturn().getResponse().getContentAsString();
@@ -122,12 +127,93 @@ class ResultControllerIntegrationTest {
                         .content(updated))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.position").value(2))
-                .andExpect(jsonPath("$.points").value(25.0));
+                .andExpect(jsonPath("$.points").value(25.0))
+                .andExpect(jsonPath("$.description").value("Race day notes"));
 
         mockMvc.perform(delete("/api/results/{id}", id).header("Authorization", bearer()))
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/api/results/{id}", id).header("Authorization", bearer()))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void managerCanCreateResultsForSeveralAthletesWithOneDescription() throws Exception {
+        Athlete secondAthlete = saveAthlete(team, "Rider Two");
+        Athlete thirdAthlete = saveAthlete(team, "Rider Three");
+        String body = """
+                {
+                  "competitionId": "%s",
+                  "athleteResults": [
+                    {
+                      "athleteId": "%s",
+                      "position": 1,
+                      "finishTime": "PT2M10S",
+                      "points": 30,
+                      "dnf": false
+                    },
+                    {
+                      "athleteId": "%s",
+                      "position": 8,
+                      "finishTime": "PT2M17S",
+                      "points": 12.5,
+                      "dnf": false
+                    },
+                    {
+                      "athleteId": "%s",
+                      "dnf": true
+                    }
+                  ],
+                  "description": "Wet-course result notes"
+                }
+                """.formatted(
+                competition.getId(),
+                athlete.getId(),
+                secondAthlete.getId(),
+                thirdAthlete.getId());
+
+        mockMvc.perform(post("/api/results/batch")
+                        .header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$[0].description").value("Wet-course result notes"))
+                .andExpect(jsonPath("$[1].description").value("Wet-course result notes"))
+                .andExpect(jsonPath("$[2].description").value("Wet-course result notes"))
+                .andExpect(jsonPath("$[0].position").value(1))
+                .andExpect(jsonPath("$[1].position").value(8))
+                .andExpect(jsonPath("$[0].finishTime").value("PT2M10S"))
+                .andExpect(jsonPath("$[1].points").value(12.5))
+                .andExpect(jsonPath("$[0].dnf").value(false))
+                .andExpect(jsonPath("$[2].dnf").value(true));
+
+        mockMvc.perform(get("/api/results").header("Authorization", bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(3)));
+    }
+
+    @Test
+    void batchResultCreationDoesNotSaveAnyResultsForAnUnknownAthlete() throws Exception {
+        String body = """
+                {
+                  "competitionId": "%s",
+                  "athleteResults": [
+                    {"athleteId": "%s", "position": 1},
+                    {"athleteId": "%s", "position": 2}
+                  ],
+                  "description": "Race notes"
+                }
+                """.formatted(competition.getId(), athlete.getId(), foreignAthlete.getId());
+
+        mockMvc.perform(post("/api/results/batch")
+                        .header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/results").header("Authorization", bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
     }
 
     @Test
@@ -204,9 +290,22 @@ class ResultControllerIntegrationTest {
                   "position": 4,
                   "finishTime": "PT3M12.5S",
                   "points": 18.5,
-                  "dnf": false
+                  "dnf": false,
+                  "description": "Race day notes"
                 }
                 """.formatted(athleteId, competitionId);
+    }
+
+    private String batchRequestBody(UUID competitionId, UUID athleteId) {
+        return """
+                {
+                  "competitionId": "%s",
+                  "athleteResults": [
+                    {"athleteId": "%s", "dnf": false}
+                  ],
+                  "description": "Race notes"
+                }
+                """.formatted(competitionId, athleteId);
     }
 
     private String bearer() {

@@ -2,6 +2,7 @@ package org.afonso.teamsync.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -46,6 +47,10 @@ public class Result {
     @ColumnDefault("false")
     @Column(name = "dnf")
     private Boolean dnf;
+
+    @Size(max = 2000)
+    @Column(length = 2000)
+    private String description;
 
     @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(name = "created_at")

@@ -2,6 +2,7 @@ package org.afonso.teamsync.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.afonso.teamsync.dto.ResultBatchRequest;
 import org.afonso.teamsync.dto.ResultRequest;
 import org.afonso.teamsync.dto.ResultResponse;
 import org.afonso.teamsync.entity.Competition;
@@ -28,6 +29,12 @@ public class ResultController {
     @GetMapping("/competitions")
     public List<Competition> getCompetitions() {
         return service.getCompetitionsFromTeam(auth.getAuthenticatedTeamId());
+    }
+
+    @PostMapping("/batch")
+    @ResponseStatus(HttpStatus.CREATED)
+    public List<ResultResponse> createBatch(@Valid @RequestBody ResultBatchRequest request) {
+        return service.createBatch(request, auth.getAuthenticatedTeamId());
     }
 
     @GetMapping("/{id}")
